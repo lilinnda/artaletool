@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🍄 羅朱跳台協作工具</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+TC:wght@400;500;700&display=swap');
+
+:root {
+  --pink:    #38bdf8;
+  --pink2:   #7dd3fc;
+  --yellow:  #fde68a;
+  --green:   #34d399;
+  --blue:    #0ea5e9;
+  --purple:  #bae6fd;
+  --bg:      #f0f9ff;
+  --bg2:     #e0f2fe;
+  --bg3:     #bae6fd;
+  --border:  #7dd3fc;
+  --text:    #0c4a6e;
+  --muted:   #0369a1;
+  --shadow:  #bae6fd;
+  --p1: #f472b6; --p2: #34d399; --p3: #fbbf24; --p4: #60a5fa;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; image-rendering:pixelated; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans TC', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* sky blue bg */
+body::before {
+  content:'';
+  position:fixed; inset:0;
+  background-image:
+    radial-gradient(3px 3px at 8%  15%, #38bdf855 0%, transparent 100%),
+    radial-gradient(2px 2px at 25% 65%, #fde68a66 0%, transparent 100%),
+    radial-gradient(3px 3px at 50% 10%, #7dd3fc44 0%, transparent 100%),
+    radial-gradient(2px 2px at 72% 50%, #bae6fd55 0%, transparent 100%),
+    radial-gradient(3px 3px at 88% 25%, #fde68a55 0%, transparent 100%),
+    radial-gradient(2px 2px at 18% 80%, #38bdf844 0%, transparent 100%),
+    radial-gradient(3px 3px at 62% 88%, #7dd3fc44 0%, transparent 100%),
+    radial-gradient(2px 2px at 40% 40%, #fde68a44 0%, transparent 100%);
+  pointer-events:none; z-index:0;
+}
+
+.wrap { position:relative; z-index:1; max-width:860px; margin:0 auto; padding:24px 16px 80px; }
+
+/* pixel border mixin */
+.pbox {
+  background: #f0f9ff;
+  border: 3px solid var(--border);
+  box-shadow: 4px 4px 0 var(--shadow), inset 0 0 0 1px #38bdf818;
+  border-radius: 4px;
+}
+
+/* HEADER */
+.header {
+  text-align:center;
+  padding: 32px 20px 24px;
+  margin-bottom: 20px;
+  background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #fef9c3 100%);
+  border: 3px solid var(--blue);
+  box-shadow: 6px 6px 0 var(--shadow), 0 0 40px #38bdf822;
+  border-radius: 4px;
+  position: relative;
+  overflow: hidden;
+}
+.header::before {
+  content:'⭐ ☁️ ⭐ ☁️ ⭐ ☁️ ⭐ ☁️ ⭐ ☁️ ⭐ ☁️ ⭐ ☁️ ⭐';
+  position:absolute; top:6px; left:0; right:0;
+  font-size:10px; color:#38bdf888; letter-spacing:2px;
+  white-space:nowrap; overflow:hidden;
+}
+.header-icon { font-size:40px; display:block; margin-bottom:8px; animation: bounce 2s infinite; }
+.header-chars { margin-bottom:10px; }
+.char-img { height:90px; image-rendering:pixelated; border-radius:4px; }
+.guild-tag {
+  display:inline-block;
+  font-family:'Press Start 2P'; font-size:8px;
+  color:#0369a1; background:#bae6fd;
+  border:2px solid #7dd3fc;
+  padding:5px 12px; border-radius:2px;
+  margin:6px 0 4px;
+  letter-spacing:1px;
+}
+@keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+
+.header h1 {
+  font-family:'Press Start 2P', monospace;
+  font-size:13px;
+  color: #0369a1;
+  text-shadow: 2px 2px 0 #bae6fd, 0 0 20px #38bdf866;
+  line-height: 1.8;
+  margin-bottom: 6px;
+}
+.header p { font-size:12px; color:var(--muted); }
+.online-badge {
+  display:inline-block; margin-top:10px;
+  background: #fff; border:2px solid var(--green);
+  padding:4px 12px; border-radius:2px;
+  font-family:'Press Start 2P'; font-size:8px; color:#059669;
+}
+
+/* LOBBY */
+#lobby { display:flex; flex-direction:column; gap:16px; }
+
+.section-title {
+  font-family:'Press Start 2P'; font-size:9px;
+  color:#0369a1; margin-bottom:12px;
+  display:flex; align-items:center; gap:8px;
+}
+.section-title::after { content:''; flex:1; height:2px; background:linear-gradient(90deg,#7dd3fc,transparent); }
+
+.input-row { display:flex; gap:8px; flex-wrap:wrap; }
+
+input[type=text], input[type=password] {
+  flex:1; min-width:120px;
+  background: #fff;
+  border: 2px solid var(--border);
+  color: var(--text);
+  padding: 10px 12px;
+  font-family: 'Noto Sans TC'; font-size:14px;
+  border-radius: 2px;
+  outline: none;
+  box-shadow: inset 2px 2px 0 #bae6fd30;
+  transition: border-color .2s;
+}
+input:focus { border-color: var(--blue); }
+input::placeholder { color: #7dd3fc; }
+
+.btn {
+  padding: 10px 18px;
+  font-family: 'Press Start 2P'; font-size:9px;
+  border: 2px solid; border-radius: 2px;
+  cursor: pointer; transition: transform .1s, box-shadow .1s;
+  box-shadow: 3px 3px 0 var(--shadow);
+  white-space: nowrap;
+}
+.btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--shadow); }
+.btn-pink  { background:#ff6b9d22; border-color:var(--pink);   color:var(--pink); }
+.btn-pink:hover  { background:#ff6b9d44; }
+.btn-yellow{ background:#ffe06622; border-color:var(--yellow); color:var(--yellow); }
+.btn-yellow:hover{ background:#ffe06644; }
+.btn-blue  { background:#6bb5ff22; border-color:var(--blue);   color:var(--blue); }
+.btn-blue:hover  { background:#6bb5ff44; }
+.btn-green { background:#6bdd8e22; border-color:var(--green);  color:var(--green); }
+.btn-green:hover { background:#6bdd8e44; }
+.btn-red   { background:#ff6b6b22; border-color:#ff6b6b;       color:#ff6b6b; }
+.btn-red:hover   { background:#ff6b6b44; }
+.btn-sm { padding:6px 12px; font-size:7px; }
+
+/* ROOM INFO */
+.room-info-bar {
+  display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  padding:12px 16px;
+  background:#e0f2fe; border:2px solid var(--border);
+  border-radius:2px; margin-bottom:16px;
+  box-shadow: 3px 3px 0 var(--shadow);
+}
+.room-code {
+  font-family:'Press Start 2P'; font-size:10px;
+  color:#0369a1; background:#bae6fd;
+  padding:6px 12px; border:2px solid #7dd3fc;
+  border-radius:2px; cursor:pointer;
+  transition: background .2s;
+}
+.room-code:hover { background:#7dd3fc; }
+
+/* MEMBERS */
+.members-grid {
+  display:grid; grid-template-columns:repeat(2,1fr); gap:10px;
+  margin-bottom:16px;
+}
+@media(max-width:480px){ .members-grid{grid-template-columns:1fr;} }
+
+.member-card {
+  padding:12px 14px;
+  background:#fff; border:2px solid var(--border);
+  border-radius:2px; box-shadow:3px 3px 0 var(--shadow);
+  display:flex; align-items:center; gap:10px;
+  transition: border-color .2s;
+}
+.member-card.me { border-color:var(--blue); background:#e0f2fe; }
+.member-avatar {
+  width:36px; height:36px;
+  border:2px solid currentColor;
+  border-radius:2px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:18px; flex-shrink:0;
+  background:#ffffff0a;
+}
+.member-info { flex:1; min-width:0; }
+.member-name { font-size:13px; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.member-role { font-family:'Press Start 2P'; font-size:7px; color:var(--muted); margin-top:3px; }
+.member-slot { font-family:'Press Start 2P'; font-size:8px; color:var(--muted); }
+
+/* MAP GRID */
+.map-wrap { margin-bottom:20px; }
+.map-header {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:12px;
+}
+.floor-labels {
+  display:flex; flex-direction:column; gap:6px;
+  margin-right:8px;
+}
+.floor-label {
+  font-family:'Press Start 2P'; font-size:7px;
+  color:var(--muted); text-align:right;
+  height:52px; display:flex; align-items:center; justify-content:flex-end;
+}
+.grid-area { flex:1; }
+.grid-row {
+  display:grid; grid-template-columns:repeat(4,1fr); gap:6px;
+  margin-bottom:6px;
+}
+.cell {
+  height:52px;
+  background:#fff;
+  border:2px solid #bae6fd;
+  border-radius:2px;
+  cursor:pointer;
+  position:relative;
+  overflow:hidden;
+  transition: border-color .15s, transform .1s;
+  box-shadow: 2px 2px 0 var(--shadow);
+  display:flex; align-items:center; justify-content:center;
+  flex-direction:column; gap:2px;
+}
+.cell:hover { border-color:var(--blue); transform:translateY(-1px); }
+.cell.marked { border-width:3px; }
+.cell-mark {
+  font-family:'Press Start 2P'; font-size:14px;
+  line-height:1;
+}
+.cell-name {
+  font-size:9px; color:#ffffffaa;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  max-width:90%;
+}
+.cell-dots {
+  position:absolute; bottom:3px; right:3px;
+  display:flex; gap:2px;
+}
+.cell-dot { width:6px; height:6px; border-radius:1px; }
+
+/* col headers */
+.col-headers {
+  display:grid; grid-template-columns:repeat(4,1fr); gap:6px;
+  margin-bottom:6px;
+}
+.col-header {
+  text-align:center;
+  font-family:'Press Start 2P'; font-size:7px; color:var(--muted);
+  padding:4px 0;
+}
+
+/* LEGEND */
+.legend {
+  display:flex; gap:12px; flex-wrap:wrap;
+  padding:12px 16px;
+  background:#e0f2fe; border:2px solid var(--border);
+  border-radius:2px; margin-bottom:16px;
+}
+.legend-item { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); }
+.legend-dot { width:14px; height:14px; border-radius:2px; border:2px solid; }
+
+/* LOG */
+.log-box {
+  background:#fff; border:2px solid var(--border);
+  border-radius:2px; padding:10px 14px;
+  height:100px; overflow-y:auto;
+  font-size:11px; color:var(--muted);
+  font-family:monospace;
+  box-shadow: inset 2px 2px 0 #bae6fd20;
+}
+.log-box p { margin-bottom:4px; }
+.log-box p:last-child { color:var(--text); }
+
+/* OVERVIEW */
+.overview-btn-wrap { margin-bottom:16px; display:flex; gap:8px; flex-wrap:wrap; }
+.overview-table { width:100%; border-collapse:collapse; font-size:12px; }
+.overview-table th {
+  font-family:'Press Start 2P'; font-size:7px;
+  padding:8px 10px; text-align:left;
+  background:#fce7f3; border:1px solid var(--border);
+  color:var(--muted);
+}
+.overview-table td {
+  padding:8px 10px; border:1px solid var(--border);
+  background:#fff8fb;
+}
+.route-cell { display:flex; gap:4px; flex-wrap:wrap; }
+.route-num {
+  font-family:'Press Start 2P'; font-size:9px;
+  padding:4px 8px; border-radius:2px; border:2px solid;
+  cursor:pointer; transition:background .15s;
+}
+
+/* TOAST */
+.toast {
+  position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(80px);
+  background:#fff; border:2px solid var(--green);
+  color:#059669; padding:10px 20px;
+  font-family:'Press Start 2P'; font-size:9px;
+  border-radius:2px; box-shadow:4px 4px 0 var(--shadow);
+  transition:transform .35s cubic-bezier(.34,1.56,.64,1);
+  z-index:999; white-space:nowrap;
+}
+.toast.show { transform:translateX(-50%) translateY(0); }
+
+/* MODAL */
+.modal-bg {
+  position:fixed; inset:0; background:#00000088;
+  display:flex; align-items:center; justify-content:center;
+  z-index:100; padding:16px;
+}
+.modal {
+  background:linear-gradient(135deg,#e0f2fe,#fef9c3); border:3px solid var(--blue);
+  box-shadow:6px 6px 0 var(--shadow);
+  border-radius:4px; padding:28px 24px;
+  max-width:360px; width:100%; text-align:center;
+}
+.modal h2 { font-family:'Press Start 2P'; font-size:11px; color:#0369a1; margin-bottom:20px; line-height:1.8; }
+
+/* Pixel mushroom deco */
+.deco-strip {
+  display:flex; justify-content:center; gap:16px;
+  font-size:22px; margin:8px 0 0;
+  animation: slide 20s linear infinite;
+  white-space:nowrap; overflow:hidden;
+}
+@keyframes slide { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+/* scrollbar */
+::-webkit-scrollbar { width:6px; }
+::-webkit-scrollbar-track { background:#e0f2fe; }
+::-webkit-scrollbar-thumb { background:#7dd3fc; border-radius:2px; }
+
+/* hidden */
+.hidden { display:none !important; }
+
+/* tabs */
+.tabs { display:flex; gap:6px; margin-bottom:16px; }
+.tab {
+  font-family:'Press Start 2P'; font-size:8px;
+  padding:8px 14px; border:2px solid var(--border);
+  background:#fff; color:var(--muted);
+  cursor:pointer; border-radius:2px;
+  transition:all .15s;
+}
+.tab.active { border-color:var(--blue); color:#0369a1; background:#e0f2fe; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-chars">
+      <img src="data:image/jpeg;base64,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" alt="茱麗葉與羅密歐" class="char-img">
+    </div>
+    <h1>Romeo & Juliet PQ<br>跳台協作工具</h1>
+    <p class="guild-tag">⚔️ GoToHell 公會製作</p>
+    <p>楓之谷 Artale · 多人即時同步</p>
+    <div class="online-badge" id="online-badge">🌐 連線中...</div>
+    <div class="deco-strip">⭐☁️🍄⭐☁️🍄⭐☁️🍄⭐☁️🍄⭐☁️🍄⭐☁️🍄⭐☁️🍄⭐☁️🍄⭐☁️🍄⭐☁️🍄⭐☁️🍄</div>
+  </div>
+
+  <!-- LOBBY -->
+  <div id="lobby">
+    <div class="pbox" style="padding:20px">
+      <div class="section-title">✨ 設定暱稱</div>
+      <div class="input-row">
+        <input type="text" id="nickname-input" placeholder="輸入你的遊戲暱稱" maxlength="16">
+        <button class="btn btn-pink" onclick="setNickname()">確定</button>
+      </div>
+    </div>
+
+    <div class="pbox" style="padding:20px">
+      <div class="section-title">🏠 建立房間</div>
+      <div class="input-row">
+        <input type="text" id="create-room-id" placeholder="房間代碼（4碼）" maxlength="4">
+        <input type="password" id="create-room-pw" placeholder="密碼（4碼，可選）" maxlength="4">
+        <button class="btn btn-yellow" onclick="createRoom()">建立房間</button>
+      </div>
+    </div>
+
+    <div class="pbox" style="padding:20px">
+      <div class="section-title">🚪 加入房間</div>
+      <div class="input-row">
+        <input type="text" id="join-room-id" placeholder="房間代碼（4碼）" maxlength="4">
+        <input type="password" id="join-room-pw" placeholder="密碼（若有）" maxlength="4">
+        <button class="btn btn-blue" onclick="joinRoom()">加入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROOM VIEW -->
+  <div id="room-view" class="hidden">
+
+    <!-- Room bar -->
+    <div class="room-info-bar">
+      <span style="font-family:'Press Start 2P';font-size:8px;color:var(--muted)">房間：</span>
+      <span class="room-code" id="room-code-display" onclick="copyRoomLink()" title="點擊複製邀請連結">🔗 載入中</span>
+      <span style="font-size:11px;color:var(--muted)" id="room-pw-hint"></span>
+      <div style="flex:1"></div>
+      <button class="btn btn-sm btn-red" onclick="leaveRoom()">離開房間</button>
+    </div>
+
+    <!-- Members -->
+    <div class="pbox" style="padding:16px;margin-bottom:16px;">
+      <div class="section-title">👾 房間成員</div>
+      <div class="members-grid" id="members-grid"></div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('map')">🗺️ 地圖標記</div>
+    </div>
+
+    <!-- Map tab -->
+    <div id="tab-map">
+      <div class="pbox" style="padding:16px;margin-bottom:16px;">
+        <div class="map-header">
+          <div class="section-title" style="flex:1">🗺️ 跳台地圖</div>
+          <button class="btn btn-sm btn-red" onclick="clearMyMarks()">清除我的標記</button>
+        </div>
+        <div style="display:flex">
+          <div class="floor-labels" id="floor-labels"></div>
+          <div class="grid-area">
+            <div class="col-headers">
+              <div class="col-header">A</div>
+              <div class="col-header">B</div>
+              <div class="col-header">C</div>
+              <div class="col-header">D</div>
+            </div>
+            <div id="map-grid"></div>
+          </div>
+        </div>
+      </div>
+      <div class="legend pbox">
+        <div class="legend-item"><div class="legend-dot" style="background:#f472b622;border-color:#f472b6"></div>玩家1</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#34d39922;border-color:#34d399"></div>玩家2</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#fbbf2422;border-color:#fbbf24"></div>玩家3</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#60a5fa22;border-color:#60a5fa"></div>玩家4</div>
+        <div class="legend-item" style="margin-left:auto;font-size:11px;color:var(--muted)">左鍵=通路 ✓ | 右鍵=死路 ✕</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- NAME MODAL -->
+<div class="modal-bg" id="name-modal">
+  <div class="modal">
+    <h2>🍄 歡迎來到<br>羅朱跳台協作工具</h2>
+    <div style="margin-bottom:16px;">
+      <input type="text" id="modal-nickname" placeholder="輸入你的暱稱" maxlength="16" style="width:100%;text-align:center;font-size:16px;">
+    </div>
+    <button class="btn btn-pink" style="width:100%" onclick="modalSetNickname()">✨ 開始使用</button>
+  </div>
+</div>
+
+<!-- Firebase -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, get, onValue, off, update, remove, push, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  databaseURL: "https://artale-2cbaf-default-rtdb.firebaseio.com"
+};
+const app = initializeApp(firebaseConfig);
+const db  = getDatabase(app);
+
+// ── STATE ────────────────────────────────────────────────
+const FLOORS = 10, COLS = 4;
+const PLAYER_COLORS = ['#f472b6','#34d399','#fbbf24','#60a5fa'];
+const PLAYER_EMOJI  = ['🗡️','🏹','🪄','🛡️'];
+
+let myId       = 'u_' + Math.random().toString(36).slice(2,8);
+let myNick     = '';
+let mySlot     = -1;   // 0-3
+let roomId     = '';
+let roomPw     = '';
+let isHost     = false;
+let roomRef    = null;
+let marksRef   = null;
+let membersRef = null;
+let roomState  = { members:{}, marks:{} };
+let listeners  = [];
+
+// ── UI HELPERS ───────────────────────────────────────────
+function toast(msg, dur=2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), dur);
+}
+function log(msg) {
+  const box = document.getElementById('log-box');
+  const p = document.createElement('p');
+  p.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  box.appendChild(p);
+  box.scrollTop = box.scrollHeight;
+}
+function switchTab(name) {
+  ['map'].forEach(n=>{
+    document.getElementById('tab-'+n).classList.toggle('hidden', n!==name);
+  });
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    t.classList.toggle('active', ['map'][i]===name);
+  });
+}
+function log(msg) { console.log(msg); }
+// ── NICKNAME ─────────────────────────────────────────────
+window.modalSetNickname = function() {
+  const v = document.getElementById('modal-nickname').value.trim();
+  if (!v) return toast('請輸入暱稱！');
+  myNick = v;
+  document.getElementById('name-modal').classList.add('hidden');
+  log('歡迎，' + myNick + '！');
+};
+window.setNickname = function() {
+  const v = document.getElementById('nickname-input').value.trim();
+  if (!v) return toast('請輸入暱稱！');
+  myNick = v;
+  toast('暱稱設定：' + myNick);
+};
+document.getElementById('modal-nickname').addEventListener('keydown', e=>{
+  if(e.key==='Enter') window.modalSetNickname();
+});
+
+// ── ROOM ─────────────────────────────────────────────────
+function genId() { return Math.random().toString(36).slice(2,7).toUpperCase(); }
+
+window.createRoom = async function() {
+  if (!myNick) return toast('請先設定暱稱！');
+  const customId = document.getElementById('create-room-id').value.trim().toUpperCase() || genId();
+  const pw = document.getElementById('create-room-pw').value.trim();
+  roomId = customId; roomPw = pw; isHost = true;
+  const snap = await get(ref(db, 'rooms/'+roomId));
+  if (snap.exists()) return toast('房間代碼已存在，請換一個');
+  await set(ref(db,'rooms/'+roomId), {
+    host: myId, pw: pw, created: Date.now(), marks: {}
+  });
+  await joinRoomInternal();
+};
+
+window.joinRoom = async function() {
+  if (!myNick) return toast('請先設定暱稱！');
+  const id = document.getElementById('join-room-id').value.trim().toUpperCase();
+  const pw = document.getElementById('join-room-pw').value.trim();
+  if (!id) return toast('請輸入房間代碼');
+  const snap = await get(ref(db,'rooms/'+id));
+  if (!snap.exists()) return toast('找不到房間：' + id);
+  const data = snap.val();
+  if (data.pw && data.pw !== pw) return toast('密碼錯誤！');
+  roomId = id; roomPw = pw; isHost = false;
+  await joinRoomInternal();
+};
+
+async function joinRoomInternal() {
+  // assign slot
+  const membSnap = await get(ref(db,'rooms/'+roomId+'/members'));
+  const existing = membSnap.val() || {};
+  const takenSlots = Object.values(existing).map(m=>m.slot);
+  let slot = -1;
+  for(let i=0;i<4;i++) { if(!takenSlots.includes(i)){slot=i;break;} }
+  if (slot===-1) return toast('房間已滿（最多4人）');
+  mySlot = slot;
+
+  await set(ref(db,'rooms/'+roomId+'/members/'+myId), {
+    nick: myNick, slot, online: true, joined: Date.now()
+  });
+
+  // presence
+  const presRef = ref(db,'rooms/'+roomId+'/members/'+myId+'/online');
+  // onDisconnect not available in modular easily, use workaround
+  window.addEventListener('beforeunload', ()=>{
+    set(presRef, false);
+  });
+
+  roomRef    = ref(db,'rooms/'+roomId);
+  membersRef = ref(db,'rooms/'+roomId+'/members');
+  marksRef   = ref(db,'rooms/'+roomId+'/marks');
+
+  // show room view
+  document.getElementById('lobby').classList.add('hidden');
+  document.getElementById('room-view').classList.remove('hidden');
+  document.getElementById('room-code-display').textContent = '🔗 ' + roomId;
+  const pwHint = roomPw ? `🔒 ${roomPw}` : '🔓 無密碼';
+  document.getElementById('room-pw-hint').textContent = pwHint;
+
+  buildGrid();
+  listenMembers();
+  listenMarks();
+  log('已加入房間 ' + roomId + '，你是玩家' + (mySlot+1));
+  toast('已加入房間！你是玩家' + (mySlot+1) + ' ' + PLAYER_EMOJI[mySlot]);
+  updateOnlineBadge();
+}
+
+window.leaveRoom = async function() {
+  if (!roomId) return;
+  await set(ref(db,'rooms/'+roomId+'/members/'+myId+'/online'), false);
+  listeners.forEach(([r,fn])=>off(r,fn));
+  listeners=[];
+  roomId=''; mySlot=-1; isHost=false;
+  roomState={members:{},marks:{}};
+  document.getElementById('room-view').classList.add('hidden');
+  document.getElementById('lobby').classList.remove('hidden');
+  toast('已離開房間');
+  log('離開房間');
+  updateOnlineBadge();
+};
+
+window.copyRoomLink = function() {
+  const link = location.href.split('?')[0]+'?room='+roomId+(roomPw?'&pw='+roomPw:'');
+  navigator.clipboard.writeText(link).then(()=>toast('邀請連結已複製！'));
+};
+
+function updateOnlineBadge() {
+  const cnt = Object.values(roomState.members).filter(m=>m.online).length;
+  document.getElementById('online-badge').textContent = roomId
+    ? `🌐 房間：${roomId} | ${cnt} 人在線`
+    : '🌐 未在房間';
+}
+
+// ── LISTENERS ────────────────────────────────────────────
+function listenMembers() {
+  const fn = onValue(membersRef, snap=>{
+    roomState.members = snap.val() || {};
+    renderMembers();
+    updateOnlineBadge();
+  });
+  listeners.push([membersRef, fn]);
+}
+function listenMarks() {
+  const fn = onValue(marksRef, snap=>{
+    roomState.marks = snap.val() || {};
+    renderAllCells();
+  });
+  listeners.push([marksRef, fn]);
+}
+
+// ── MEMBERS RENDER ───────────────────────────────────────
+function renderMembers() {
+  const grid = document.getElementById('members-grid');
+  const members = roomState.members;
+  let html='';
+  for(let s=0;s<4;s++){
+    const m = Object.values(members).find(m=>m.slot===s);
+    const color = PLAYER_COLORS[s];
+    const emoji = PLAYER_EMOJI[s];
+    const isMe = m && Object.keys(members).find(k=>members[k]===m)===myId;
+    if(m){
+      const online = m.online;
+      html+=`<div class="member-card${isMe?' me':''}" style="border-color:${online?color:'#555'}">
+        <div class="member-avatar" style="color:${online?color:'#555'};font-size:22px">${emoji}</div>
+        <div class="member-info">
+          <div class="member-name" style="color:${online?color:'#888'}">${m.nick}${isMe?' (我)':''}</div>
+          <div class="member-role">玩家 ${s+1} · ${online?'在線':'離線'}</div>
+        </div>
+      </div>`;
+    } else {
+      html+=`<div class="member-card" style="opacity:.4">
+        <div class="member-avatar" style="color:#555;font-size:22px">${emoji}</div>
+        <div class="member-info">
+          <div class="member-name" style="color:#555">等待加入...</div>
+          <div class="member-role">玩家 ${s+1} · 空位</div>
+        </div>
+      </div>`;
+    }
+  }
+  grid.innerHTML=html;
+}
+
+// ── GRID ─────────────────────────────────────────────────
+function buildGrid() {
+  const grid  = document.getElementById('map-grid');
+  const flabs = document.getElementById('floor-labels');
+  grid.innerHTML=''; flabs.innerHTML='';
+  for(let f=0;f<FLOORS;f++){
+    const label = document.createElement('div');
+    label.className='floor-label';
+    label.textContent= (FLOORS-f)+'F';
+    flabs.appendChild(label);
+
+    const row = document.createElement('div');
+    row.className='grid-row';
+    for(let c=0;c<COLS;c++){
+      const cell = document.createElement('div');
+      cell.className='cell';
+      cell.id=`cell-${f}-${c}`;
+      cell.addEventListener('click', ()=>markCell(f,c,'pass'));
+      cell.addEventListener('contextmenu', e=>{e.preventDefault();markCell(f,c,'dead');});
+      // touch double tap
+      let lastTap=0;
+      cell.addEventListener('touchend', e=>{
+        e.preventDefault();
+        const now=Date.now();
+        if(now-lastTap<300){markCell(f,c,'dead');}
+        else{markCell(f,c,'pass');}
+        lastTap=now;
+      });
+      row.appendChild(cell);
+    }
+    grid.appendChild(row);
+  }
+}
+
+function markCell(floor, col, type) {
+  const key = `f${floor}_c${col}`;
+  const existing = (roomState.marks[key] || {})[myId];
+
+  // toggle logic
+  let newType = type;
+  if(existing === type) newType = null; // toggle off
+
+  // pass: only one per floor per player
+  if(newType==='pass'){
+    // clear other pass on same floor for me
+    for(let c=0;c<COLS;c++){
+      const k=`f${floor}_c${c}`;
+      if(c!==col && roomState.marks[k] && roomState.marks[k][myId]==='pass'){
+        remove(ref(db,'rooms/'+roomId+'/marks/'+k+'/'+myId));
+      }
+    }
+  }
+
+  const markPath = `rooms/${roomId}/marks/${key}/${myId}`;
+  if(newType===null){
+    remove(ref(db,markPath));
+  } else {
+    set(ref(db,markPath), newType);
+  }
+}
+
+function renderAllCells() {
+  for(let f=0;f<FLOORS;f++){
+    for(let c=0;c<COLS;c++){
+      renderCell(f,c);
+    }
+  }
+}
+
+function renderCell(floor, col) {
+  const cell = document.getElementById(`cell-${floor}-${col}`);
+  if(!cell) return;
+  const key  = `f${floor}_c${col}`;
+  const data = roomState.marks[key] || {};
+
+  // find pass mark
+  const passEntry = Object.entries(data).find(([,v])=>v==='pass');
+  const deadEntries = Object.entries(data).filter(([,v])=>v==='dead');
+
+  cell.innerHTML='';
+  cell.className='cell';
+  cell.style.background='';
+  cell.style.borderColor='';
+  cell.style.borderWidth='';
+
+  if(passEntry){
+    const [uid] = passEntry;
+    const m = Object.values(roomState.members).find((_,i)=>Object.keys(roomState.members)[i]===uid);
+    const slot = m ? m.slot : 0;
+    const color = PLAYER_COLORS[slot] || '#fff';
+    cell.style.background = color+'22';
+    cell.style.borderColor = color;
+    cell.style.borderWidth = '3px';
+    cell.classList.add('marked');
+    const mark = document.createElement('div');
+    mark.className='cell-mark';
+    mark.textContent='✓';
+    mark.style.color=color;
+    cell.appendChild(mark);
+    if(m){
+      const name = document.createElement('div');
+      name.className='cell-name';
+      name.textContent=m.nick;
+      name.style.color=color+'cc';
+      cell.appendChild(name);
+    }
+  }
+
+  if(deadEntries.length>0){
+    const dots = document.createElement('div');
+    dots.className='cell-dots';
+    deadEntries.forEach(([uid])=>{
+      const m = Object.values(roomState.members).find((_,i)=>Object.keys(roomState.members)[i]===uid);
+      const slot = m?m.slot:0;
+      const dot = document.createElement('div');
+      dot.className='cell-dot';
+      dot.style.background=PLAYER_COLORS[slot];
+      dots.appendChild(dot);
+    });
+    if(!passEntry){
+      cell.style.background='#ff6b6b11';
+      const mark = document.createElement('div');
+      mark.className='cell-mark';
+      mark.style.color='#ff6b6b66';
+      mark.textContent='✕';
+      cell.appendChild(mark);
+    }
+    cell.appendChild(dots);
+  }
+}
+
+// ── CLEAR ────────────────────────────────────────────────
+window.clearMyMarks = async function() {
+  const updates={};
+  for(let f=0;f<FLOORS;f++){
+    for(let c=0;c<COLS;c++){
+      updates[`f${f}_c${c}/${myId}`]=null;
+    }
+  }
+  await update(ref(db,'rooms/'+roomId+'/marks'), updates);
+  toast('已清除我的所有標記');
+};
+
+// ── OVERVIEW ─────────────────────────────────────────────
+function renderOverview() {
+  const members = roomState.members;
+  const marks   = roomState.marks;
+  const slots   = [0,1,2,3];
+  const memberBySlot = {};
+  Object.entries(members).forEach(([uid,m])=>{ memberBySlot[m.slot]={uid,...m}; });
+
+  let html='<table class="overview-table"><thead><tr><th>玩家</th>';
+  for(let f=0;f<FLOORS;f++) html+=`<th>${FLOORS-f}F</th>`;
+  html+='<th>複製</th></tr></thead><tbody>';
+
+  slots.forEach(s=>{
+    const m = memberBySlot[s];
+    const color = PLAYER_COLORS[s];
+    const route=[];
+    for(let f=0;f<FLOORS;f++){
+      let found=-1;
+      for(let c=0;c<COLS;c++){
+        const key=`f${f}_c${c}`;
+        if(marks[key] && m && marks[key][m.uid]==='pass') found=c;
+      }
+      // auto-deduce: if 3 dead in floor for this player, remaining is pass
+      if(found===-1 && m){
+        const dead=[];
+        for(let c=0;c<COLS;c++){
+          const key=`f${f}_c${c}`;
+          if(marks[key] && marks[key][m.uid]==='dead') dead.push(c);
+        }
+        if(dead.length===3){
+          found=[0,1,2,3].find(c=>!dead.includes(c));
+        }
+      }
+      route.push(found===-1?'?':['A','B','C','D'][found]);
+    }
+
+    html+=`<tr><td><span style="color:${color};font-weight:700">${m?m.nick:'空位'}</span></td>`;
+    route.forEach(r=>{
+      const bg = r==='?'?'#55555522':color+'22';
+      const bc = r==='?'?'#555':color;
+      html+=`<td><div class="route-cell"><span class="route-num" style="background:${bg};border-color:${bc};color:${r==='?'?'#555':color}">${r}</span></div></td>`;
+    });
+    const routeStr = route.join('→');
+    html+=`<td><button class="btn btn-sm btn-green" onclick="navigator.clipboard.writeText('${routeStr}').then(()=>window.showToast('已複製！'))">複製</button></td>`;
+    html+='</tr>';
+  });
+  html+='</tbody></table>';
+  document.getElementById('overview-content').innerHTML=html;
+}
+
+window.showToast = toast;
+
+// ── URL PARAMS ───────────────────────────────────────────
+(()=>{
+  const p = new URLSearchParams(location.search);
+  const r = p.get('room'), pw = p.get('pw');
+  if(r){
+    document.getElementById('join-room-id').value=r;
+    if(pw) document.getElementById('join-room-pw').value=pw;
+  }
+})();
+
+// check nickname on load
+window.addEventListener('load',()=>{
+  // show modal
+});
+
+</script>
+</body>
+</html>
